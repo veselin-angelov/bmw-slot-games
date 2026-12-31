@@ -1,0 +1,23 @@
+# Publish a version, started by hand only (Actions > Publish a version > Run workflow): the tests run, then main is tagged
+# vX.Y.Z with the "version" of apps/slots/app.json. The MGU Store's Tags channel installs the highest tag.
+name: Publish a version
+on: workflow_dispatch
+permissions:
+  contents: write
+concurrency: tag-version
+jobs:
+  tag:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tag it
+        run: |
+          version=$(node -p "require('./apps/slots/app.json').version")
+          echo "$version" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "not x.y.z: $version"; exit 1; }
+          if git rev-parse -q --verify "refs/tags/v$version" > /dev/null; then echo "v$version is tagged already"; exit 1; fi
+          node tools/test_slots.js
+          git tag "v$version"
+          git push origin "v$version"

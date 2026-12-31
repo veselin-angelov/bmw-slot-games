@@ -1,0 +1,41 @@
+{
+  "id": "slots",
+  "title": "Jackpot Slots",
+  "description": "Four slot games with free spins, respins and four growing jackpots, for the touchscreen and the iDrive controller. Play credits only, no real money. Only while the car is parked",
+  "version": "0.1.0",
+  "vendor": "custom",
+  "loggingId": "OAC5",
+  "iconGlyph": "777",
+  "mguHmi": ["ID7"],
+  "requires": { "idrive7-renderd": "2.1.18", "mgu-inputgate": "1.1.0" },
+  "signals": {
+    "de.bmw.infotainment.vehicle.Vehicle2": {
+      "statusCarSpeed2": "rs"
+    }
+  },
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "title": "Jackpot Slots",
+      "buttons": [
+        ["BTN_SPIN", "Spin"],
+        ["BTN_BET", "Bet"],
+        ["BTN_PAGE", "Next page"],
+        ["BTN_PREV", "Previous page"],
+        ["BTN_SETTINGS", "Settings"]
+      ]
+    }
+  ],
+  "settings": [
+    {"key": "speed", "label": "Reel speed", "type": "choice", "default": "normal",
+     "options": [["normal", "Normal"], ["quick", "Quick"]]},
+    {"key": "gamble", "label": "Offer red or black after a win", "type": "bool", "default": true},
+    {"key": "theme", "label": "Colour theme", "type": "choice", "default": "m_tricolour",
+     "options": [["m_red", "M Red"], ["m_tricolour", "M Tricolour"], ["ice", "Ice White"], ["amber", "Night Amber"]]},
+    {"key": "layout", "label": "Screen layout", "type": "choice", "default": "full",
+     "options": [["full", "Full screen"], ["standard", "Standard"]]},
+    {"key": "renderer", "label": "Renderer", "type": "choice", "default": "auto",
+     "options": [["auto", "GPU 60 fps (default)"], ["software", "Software"]]}
+  ]
+}
