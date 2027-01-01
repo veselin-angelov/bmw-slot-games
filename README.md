@@ -71,4 +71,6 @@ The browser plays the sound too, once the page was clicked.
 - `kit/`: the app kit of [idrive7-apps](https://github.com/cauliflowermossgrape/idrive7-apps) (MIT, `LICENSE`; parts GPL-3.0-or-later,
   see `apps/slots/NOTICE`); its emulator also starts without the BMW SDK here, its build takes `.bin` files along, and the
   emulator plays an app's sound in the browser.
-- A version is published by hand: Actions > *Publish a version*. Never publish a built package: it contains BMW's SDK.
+- Versions: GitHub publishes one by itself when a new `version` in `apps/slots/app.json` reaches `main` and the tests pass
+  (`.github/workflows/tag-version.yml` sets the tag `vX.Y.Z`), so the number is raised only when a version is finished. No GitHub
+  Releases: a built package contains BMW's SDK and must not be published.
