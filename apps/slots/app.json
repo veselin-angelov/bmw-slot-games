@@ -2,7 +2,7 @@
   "id": "slots",
   "title": "Jackpot Slots",
   "description": "Four slot games with free spins, respins and four growing jackpots, for the touchscreen and the iDrive controller. Play credits only, no real money. Only while the car is parked",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "vendor": "custom",
   "loggingId": "OAC5",
   "iconGlyph": "777",
@@ -11,6 +11,17 @@
   "signals": {
     "de.bmw.infotainment.vehicle.Vehicle2": {
       "statusCarSpeed2": "rs"
+    },
+    "org.genivi.am.commandinterface.CommandControl": {
+      "_optional": "No sound",
+      "_methods": ["connect", "disconnect", "getListMainConnections"]
+    },
+    "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
+      "_instances": ["OapGenericOverlay", "OapGenericMedia"],
+      "_optional": "No sound",
+      "currentItemTime": "rs",
+      "_methods": ["playFile"],
+      "_broadcasts": ["playbackErrorEvent"]
     }
   },
   "screens": [
@@ -28,6 +39,10 @@
     }
   ],
   "settings": [
+    {"key": "sound", "label": "Sound", "type": "choice", "default": "over",
+     "options": [["over", "Over the music"], ["instead", "Instead of the music"], ["off", "Off"]]},
+    {"key": "soundLevel", "label": "Sound level", "type": "choice", "default": "normal",
+     "options": [["quiet", "Quiet"], ["normal", "Normal"], ["loud", "Loud"]]},
     {"key": "speed", "label": "Reel speed", "type": "choice", "default": "normal",
      "options": [["normal", "Normal"], ["quick", "Quick"]]},
     {"key": "gamble", "label": "Offer red or black after a win", "type": "bool", "default": true},

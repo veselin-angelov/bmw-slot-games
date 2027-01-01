@@ -34,6 +34,7 @@ async function app(o) {
     const { Recorder, play } = require(path.join(KIT, 'record')), { Canvas } = require(path.join(KIT, 'canvas'));
     const spec = JSON.parse(fs.readFileSync(path.join(APP, 'app.json'), 'utf8')), values = {}, clicks = {}, vis = [], errors = [];
     spec.settings.forEach((s) => { values[s.key] = s.default; });
+    if (!o.car) values.sound = 'off';                        // (its player runs by the real clock)
     Object.assign(values, o.settings);
     const own = o.own !== false, S = { last: null, tab: null, tap: null, loop: null, feed: null, rest: 0 };
     const display = { active: () => own, focusKey: o.knob ? 'tab:0' : null, _focus(p) { this.focusKey = p.k; } };
@@ -42,7 +43,7 @@ async function app(o) {
         log: { info() {}, debug() {}, warn: (x) => errors.push('warn ' + x), error: (x) => errors.push('error ' + x) },
         theme: () => require(path.join(KIT, 'themes')).theme(values.theme),
         canvas(w, h) { const cv = new Recorder(w, h, { textScale: 1.164 }); cv.own = own; cv.extra = own ? 49 : 0; if (own) cv.chrome = {}; return cv; },
-        signals: { watch: async (i, n, h) => { S.feed = h; return {}; } },
+        signals: Object.assign({ watch: async (i, n, h) => { S.feed = h; return {}; }, proxy: async () => { throw new Error('no car'); } }, o.car),
         onTab(fn) { S.tab = fn; }, onTap(fn) { S.tap = fn; }, hideButton() {},
         loop(n, fps, fn) { S.loop = fn; return { stop() {}, kick() {} }; },
         ui: { image: async (n, cv) => { S.last = cv; }, onClick: (n, fn) => { clicks[n] = fn; }, onVisible: (fn) => vis.push(fn), isVisible: () => true },

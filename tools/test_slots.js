@@ -152,5 +152,6 @@ const tmp = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bank-')), 'sl
         const b = await app({ own: false, force }); await b.clicks.BTN_SPIN(); await b.clicks.BTN_BET(); await b.clicks.BTN_SPIN(); await b.run(5000); b.hide(); assert(b.saved().bet === 400 && b.saved().stats.spins === 1);
         b.errors.forEach((e) => assert.fail(e));
     });
+    await require('./test_sound')(ok);
     console.log(n + ' tests passed'); process.exit(0);
 })().catch((e) => { console.error('FAILED', e); process.exit(1); });

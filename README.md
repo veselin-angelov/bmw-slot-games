@@ -20,8 +20,25 @@ iDrive controller. **Play credits only**: nothing to buy, nothing paid out. The 
 
 Controller: turn to a button, press it. In a game it is on **Spin** already.
 
-It reads one signal from the car, the speed (above 3 km/h the games stop), and writes nothing to it. It sends nothing anywhere.
-There is no sound: the app kit has no way to play any.
+It reads one signal from the car, the speed (above 3 km/h the games stop). It changes nothing in the car but which sound the
+speakers play while the games are on, and sends nothing anywhere.
+
+## Sound
+
+Each game has its own reel tune; the reels, scatters, coins, wins, free spins and jackpots all sound. In Settings:
+
+- **Sound**: *Over the music* (the car lowers the music as for an announcement), *Instead of the music* (it stops meanwhile),
+  or *Off*. One car of another project stayed silent over playing CarPlay music: if yours does, pause it or take *Instead of
+  the music*.
+- **Sound level**: Quiet, Normal, Loud, on top of the car's own volume.
+
+Apps have no sound card on iDrive 7. The app mixes what is to be heard into a WAV file in `/tmp` and has BMW's own media player
+play it on its channels for apps (`OapGenericOverlay`, `OapGenericMedia`), connected to the front speakers by the AudioManager. 15 s
+after the last sound (60 s for *Instead of the music*), on leaving the app or driving off, the speakers are released.
+The sounds are calculated by `tools/make_sounds.js`, no recordings. How the channels behave in cars was found out by
+[RideTube](https://github.com/JustAnotherPU/ridetube), [Vizualyse/idrive-apps](https://github.com/Vizualyse/idrive-apps),
+[NamelsMissing/mgu-apps](https://github.com/NamelsMissing/mgu-apps) and
+[idrive-enginesound](https://github.com/loenne007/idrive-enginesound); no code of theirs is in here.
 
 ## Odds
 
@@ -31,7 +48,8 @@ Measured over 3 million spins a game (`node tools/odds.js 3`), the games give ba
 ## Not yet tried in a car
 
 Tested on a PC: the rules, the credits and every screen (`node tools/test_slots.js`, on Node 22 and the head unit's Node 8), and
-in the kit's emulator. How smooth it runs on the head unit has to be seen there.
+in the kit's emulator. How smooth it runs on the head unit has to be seen there, and whether the sound plays and keeps time: it was
+tested against a pretend car only.
 
 ## Install
 
@@ -47,8 +65,8 @@ Emulator on a PC, no BMW SDK needed: `node kit/tools/emu.js slots`, then open ht
 ## In here
 
 - `apps/slots/`: the app. `games.js` the games and what they pay, `engine.js` a spin, `round.js` what is shown when, `bank.js` the
-  credits, `main.js` the screens.
-- `tools/`: `test_slots.js`, `odds.js`, `make_art.js` (draws the symbols), `shots.js` (pictures of the screens).
+  credits, `main.js` the screens, `score.js` which sound when, `sound.js` the way to the speakers.
+- `tools/`: `test_slots.js`, `odds.js`, `make_art.js` (draws the symbols), `make_sounds.js`, `shots.js` (pictures of the screens).
 - `kit/`: the app kit of [idrive7-apps](https://github.com/cauliflowermossgrape/idrive7-apps) (MIT, `LICENSE`; parts GPL-3.0-or-later,
-  see `apps/slots/NOTICE`), as in bmw-average-speed-bulgaria; its emulator also starts without the BMW SDK here.
+  see `apps/slots/NOTICE`), as in bmw-average-speed-bulgaria; its emulator also starts without the BMW SDK here, and its build takes `.bin` files along.
 - A version is published by hand: Actions > *Publish a version*. Never publish a built package: it contains BMW's SDK.

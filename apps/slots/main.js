@@ -7,7 +7,8 @@
  *   Wins       the best wins and the jackpots won
  *
  * The rules: games.js. What a spin does: engine.js, all decided and paid as it starts. What is on the screen when: round.js.
- * The credits: bank.js. It reads one signal, the speed (kit/parked.js), writes nothing to the car and sends nothing anywhere.
+ * The credits: bank.js. What is heard: score.js and sound.js. It reads one signal, the speed (kit/parked.js), changes nothing in the car
+ * but which sound the speakers play while the games are on, and sends nothing anywhere.
  */
 const path = require('path');
 const mgu = require('./kit/mgu');
@@ -17,6 +18,8 @@ const engine = require('./engine');
 const { GAMES, JACKPOTS, BETS } = require('./games');
 const { Bank, REFILL } = require('./bank');
 const { Round } = require('./round');
+const { score, mark } = require('./score');
+const { Sound } = require('./sound');
 const { pic } = require('./art');
 
 const W = 1600, H = 520, GOLD = '#ffd75a', GO = '#2fd27a', RED = '#e8202c';
@@ -41,6 +44,9 @@ mgu.run({
         const bank = new Bank(path.join(ctx.dataDir, 'slots.json'), JACKPOTS, BETS, log);
         const parked = require('./kit/parked').watch(ctx, log);
 
+        const sound = new Sound({ signals: ctx.signals, settings, log, dataDir: ctx.dataDir, onTrouble: () => say('No sound from the car: try the other one in Settings, Sound', '#ff8a7a') });
+        let shown = true, heard = null;
+
         let page = 0, round = null, auto = 0, over = null, note = null, wasMoving = false;
         // each game's screen as it was left: its grid, and the last round's wins (shown in turn until the next spin)
         const tables = GAMES.map((g) => ({ grid: engine.draw(g, engine.seeded(7 + g.name.length)), wins: [], coins: null, at: 0, win: 0 }));
@@ -49,6 +55,15 @@ mgu.run({
 
         /* ---------- the controller: on the button one wants next, once it is in use ---------- */
         const focus = (key) => { if (display && display.focusKey && display._focus) display._focus({ k: 'tgt:' + key }); };
+
+        /* ---------- what is heard ---------- */
+        /** the round goes on or was hurried: its sounds from here on */
+        function hear() {
+            const m = round && !round.done ? mark(round) : null;
+            if (m === heard) return;
+            heard = m;
+            if (m) sound.play(score(round));
+        }
 
         /* ---------- playing ---------- */
         /** the round shown is over: its screen stays, the next automatic spin follows */
@@ -62,8 +77,9 @@ mgu.run({
         }
         /** leave whatever runs: it is paid already, only not watched to the end */
         function stopAll() {
-            auto = 0; over = null;
+            auto = 0; over = null; heard = null;
             if (round) { round.finish(steady()); settle(steady()); }
+            sound.hush();
         }
         function spinNow() {
             const g = game(), t = steady(), at = page - 1, T = tables[at];
@@ -84,6 +100,7 @@ mgu.run({
             if (jackpot) bank.note({ at: now, game: g.id, bet: bank.bet, win: jackpot.win, jackpot: JACKPOTS[j].id });
             if (jackpot || res.win >= bank.bet * 15) bank.save();
             round = new Round({ game: g, at, res, jackpot, prev: T.holdEnd ? engine.draw(g, Math.random) : T.grid, quick: settings.get('speed') === 'quick', auto: auto > 0 }, t);
+            heard = null; hear();
             T.holdEnd = null;
         }
         function pressSpin() {
@@ -100,8 +117,8 @@ mgu.run({
             bank.bet = BETS[i]; bank.dirty = true;
             return render();
         }
-        function refill() { const n = bank.refill(); if (n) say(num(n) + ' free credits', GO); return render(); }
-        function bonus() { const n = bank.bonus(Date.now(), rnd); if (n) say('Daily bonus: ' + num(n) + ' credits', GO); return render(); }
+        function refill() { const n = bank.refill(); if (n) { say(num(n) + ' free credits', GO); sound.one('win2'); } return render(); }
+        function bonus() { const n = bank.bonus(Date.now(), rnd); if (n) { say('Daily bonus: ' + num(n) + ' credits', GO); sound.one('win3'); } return render(); }
         function startAuto(n) { auto = n; over = null; focus('spin'); spinNow(); if (auto) auto--; return render(); }
         function openOver(kind, key) { over = { kind, at: steady() }; focus(key); return render(); }
         function closeOver() { over = null; focus('spin'); return render(); }
@@ -117,11 +134,12 @@ mgu.run({
             bank.dirty = true;
             T.win = ok ? stake * 2 : 0; T.gambled = (T.gambled || 0) + 1;
             over.card = card; over.ok = ok; over.shownAt = steady();
+            sound.one('flip'); sound.one(ok ? 'win2' : 'lose');
             if (!ok || T.gambled >= GAMBLES) over.closeAt = steady() + 1800;
             return render();
         }
         function goTo(i, byKnob) {
-            if (i !== page) { stopAll(); page = i; over = null; }
+            if (i !== page) { stopAll(); page = i; over = null; if (game()) sound.one('hello'); }
             if (byKnob !== false && game()) focus('spin');
             return render();
         }
@@ -501,6 +519,7 @@ mgu.run({
             const t = ctx.theme(), cv = ctx.canvas(W, H).clear(t.bg), now = steady(), moving = parked.moving();
             gpu = !!(display && display.active && display.active('MAIN'));
             bottom = H + (cv.extra || 0);
+            sound.allow(shown && !moving);
             if (moving !== wasMoving) { wasMoving = moving; if (moving) { stopAll(); bank.save(); } log.info(moving ? 'moving: games off' : 'parked: games on'); }
             if (note && now > note.till) note = null;
             if (over && over.closeAt && now > over.closeAt) { over = null; focus('spin'); }
@@ -523,6 +542,7 @@ mgu.run({
                 const T = tables[page - 1];
                 if (t - T.at > (T.win ? 700 : 250)) { spinNow(); if (auto) auto--; }
             }
+            hear();
             bank.tick();
         }
 
@@ -545,7 +565,7 @@ mgu.run({
             if (round) { if (round.phase !== 'jackpot' || round.flipped.length >= round.jackpot.cards.length) round.press(steady()); return render(); }
             return !auto && x >= A.x && x < A.x + A.W && y >= A.y && y < A.y + A.H ? pressSpin() : null;
         });
-        ui.onVisible((name, on) => { if (name === 'MAIN' && !on) { stopAll(); bank.save(); } });
+        ui.onVisible((name, on) => { if (name !== 'MAIN') return; shown = on; if (!on) { stopAll(); sound.allow(false); bank.save(); } });
         process.on('exit', () => { if (bank.dirty) bank.save(); });
         // the full rate while something turns, a few frames a second for a still page (the return: ms with nothing to draw)
         ctx.loop('MAIN', 6, async () => { advance(); await render(); return round || auto || (over && over.shownAt) ? 0 : page && page < WINS && tables[page - 1].win ? 33 : 66; });
