@@ -14,6 +14,7 @@
  * Nothing else of the car's sound is touched: no volume, no other source, only the connection made here is removed.
  */
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const zlib = require('zlib');
 
@@ -70,7 +71,7 @@ function mix(events, t0, level, tailMs) {
 class Sound {
     /** o: { signals, settings, log, dataDir, onTrouble(), tmp } */
     constructor(o) {
-        Object.assign(this, { tmp: '/tmp' }, o);
+        Object.assign(this, { tmp: process.platform === 'win32' ? os.tmpdir() : '/tmp' }, o);     // (win32: the emulator)
         this.events = []; this.link = null; this.players = {}; this.am = null; this.dir = null; this.files = [];
         this.want = false; this.busy = null; this.n = 0; this.failedAt = -Infinity; this.failures = 0;
         this.lag = { live: 120, fresh: 450 };                   // ms from asking for a file to hearing it; measured as it goes

@@ -31,7 +31,9 @@
  *   {t:'focus', id}                       the bar button the HMI's focus is on (controller not grabbed)
  *   {t:'soft', png}                       the HMI's own image of the app's screen (software path), base64 PNG
  *   {t:'note', s}                         a short message for the user (the app opened an HMI screen not drawn here)
+ *   {t:'audio', k, n} | {t:'audio', stop} the app's sound: play /audio/<k>.wav instead of what plays; silence
  * page -> server: JSON
+ *   {t:'audio', n, age}                   sound n began age ms ago
  *   {t:'tick'}                            the frames received so far are drawn: the app may send the next
  *   {t:'fps', n}                          cap (0: none)        {t:'gstats', fps, avgMs, maxMs}  the renderer's, for STATS
  *   {t:'touch', phase: 1|2|3, x, y}       screen px
@@ -151,6 +153,21 @@ class Ws {
     }
 }
 const toPages = (x) => pages.forEach((w) => w.send(x));
+// the app's sound: the last WAV files it had played (hu-stub.js liveSound), for the page at /audio/<n>.wav. Only the newest
+// page plays them, so two tabs do not sound twice
+const Sounds = {
+    files: new Map(), n: 0,
+    take(m) {
+        if (m.stop) { toPages({ t: 'audio', stop: true }); return; }
+        fs.readFile(m.file, (e, d) => {
+            if (e) { appLog('warn', 'emu: sound: ' + e.message); return; }
+            const k = ++this.n;
+            this.files.set(k, d); this.files.delete(k - 4);
+            const list = Array.from(pages);
+            list.forEach((w, i) => w.send(i === list.length - 1 ? { t: 'audio', k, n: m.n } : { t: 'audio', stop: true }));
+        });
+    },
+};
 
 /* ---------------- http: the page, /bg, /ws (this computer only: 127.0.0.1, Host and Origin checked) ---------------- */
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -164,6 +181,14 @@ const server = http.createServer((req, res) => {
         let u;
         try { u = decodeURIComponent(req.url.split('?')[0]); } catch (e) { fail(400); return; }
         if (u.indexOf('\0') >= 0) { fail(400); return; }
+        const au = /^\/audio\/(\d+)\.wav$/.exec(u);
+        if (au) {
+            const d = Sounds.files.get(Number(au[1]));
+            if (!d) { fail(404); return; }
+            res.writeHead(200, { 'content-type': 'audio/wav', 'cache-control': 'no-store', 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp' });
+            res.end(d);
+            return;
+        }
         // an app's tile icon: /icon/<id>.png, for the ids in apps/ only
         const ic = /^\/icon\/([A-Za-z0-9_-]+)\.png$/.exec(u);
         if (ic && listApps().indexOf(ic[1]) < 0) { fail(404); return; }
@@ -557,6 +582,7 @@ function onPage(ws, m) {
     // another app (the panel's list, or its tile in the page's app picker): opened when it has started
     case 'app': if (listApps().indexOf(m.id) >= 0 && m.id !== appId) { appId = m.id; App.openNext = true; watch(); build(); } break;
     case 'restart': build(); break;
+    case 'audio': toChild({ t: 'audio', n: Number(m.n), age: Math.max(0, Number(m.age) || 0) }); break;      // the page began to play file n
     // the page's renderer found a malformed message: end the connection as the car's daemon does
     case 'drop': if (R) { appLog('error', 'renderer: bad message (' + String(m.why).slice(0, 200) + '), connection closed'); R.sock.destroy(); } break;
     // what the car's renderer sends the app as ERROR (an upload past its limits, a bad pixmap, ...)
@@ -651,6 +677,7 @@ function build() {
 function stop(cb) {
     const ch = App.child;
     App.child = null;
+    toPages({ t: 'audio', stop: true });
     if (ch && ch.exitCode === null && ch.signalCode === null) {
         App.exiting = new Promise((res) => {
             const k = setTimeout(() => ch.kill('SIGKILL'), 1500);
@@ -704,12 +731,14 @@ function start(id) {
                 toPages({ t: 'screens', stack: m.stack, closed: App.closed });
             }
             else if (m.t === 'soft') { App.soft = m.png; toPages({ t: 'soft', png: m.png }); }
+            else if (m.t === 'audio') Sounds.take(m);
             else if (m.t === 'focus' || m.t === 'note') toPages(m);
         });
         ch.on('exit', (code, sig) => {
             if (App.child === ch || !App.child) loaded();
             if (App.child !== ch) return;
             App.child = null;
+            toPages({ t: 'audio', stop: true });
             setStatus('exited', 'exit ' + (sig || code), id);
             appLog('error', 'emu: the app exited (' + (sig || 'code ' + code) + '); save a file or press Restart');
         });

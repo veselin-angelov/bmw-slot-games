@@ -112,10 +112,44 @@ function onText(m) {
   case 'sigmode': S.sig = m; syncSignals(); break;
   case 'touchmode': $('#touchroute').checked = !!m.on; break;
   case 'note': toast(m.s, true); break;
+  case 'audio': sound(m); break;
   default: break;
   }
   overlay();
 }
+
+/* ---------------- the app's sound (hu-stub.js liveSound): one WAV at a time, a new one replaces it ---------------- */
+// A browser keeps a page silent until it is clicked or a key is pressed: what came before then is joined in its middle.
+const A = { ctx: null, src: null, cur: null, n: 0, told: false };
+function soundStop() { if (A.src) { try { A.src.stop(); } catch (e) { /* ended */ } A.src = null; } }
+function soundStart(c) {
+  const late = (performance.now() - c.at) / 1000;
+  soundStop();
+  if (late >= c.buf.duration) return;
+  const s = A.src = A.ctx.createBufferSource();
+  s.buffer = c.buf; s.connect(A.ctx.destination); s.start(0, late > 0.05 ? late : 0);
+}
+async function sound(m) {
+  const n = ++A.n;
+  if (m.stop) { A.cur = null; soundStop(); return; }
+  try {
+    if (!A.ctx) A.ctx = new AudioContext({ latencyHint: 'interactive' });
+    const r = await fetch('/audio/' + m.k + '.wav');
+    if (!r.ok) return;
+    const buf = await A.ctx.decodeAudioData(await r.arrayBuffer());
+    if (n !== A.n) return;                          // a newer one came meanwhile
+    A.cur = { buf, at: performance.now() };
+    if (A.ctx.state === 'running') soundStart(A.cur);
+    else if (!A.told) { A.told = true; toast('Click the page once for sound', true); }
+    send({ t: 'audio', n: m.n, age: 0 });
+  } catch (e) { addLog([['warn', 'sound: ' + (e.message || e)]]); }
+}
+function soundWake() {
+  if (!A.ctx) { A.ctx = new AudioContext({ latencyHint: 'interactive' }); return; }
+  if (A.ctx.state !== 'suspended') return;
+  A.ctx.resume().then(() => { if (A.cur && !A.src) soundStart(A.cur); }).catch(() => {});
+}
+['pointerdown', 'pointerup', 'keydown'].forEach((t) => document.addEventListener(t, soundWake, true));
 
 /* ---------------- frames: tick after each drawn one, stats ---------------- */
 // every figure in the panel is this page's, over one window (about a second): frames shown, what came in, the draws

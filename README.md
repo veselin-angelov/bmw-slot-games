@@ -61,6 +61,7 @@ Needs a head unit with the [MGU Store](https://github.com/robertnisipeanu/mgu-st
   versions) or branch `main`.
 
 Emulator on a PC, no BMW SDK needed: `node kit/tools/emu.js slots`, then open http://localhost:8077.
+The browser plays the sound too, once the page was clicked.
 
 ## In here
 
@@ -68,5 +69,6 @@ Emulator on a PC, no BMW SDK needed: `node kit/tools/emu.js slots`, then open ht
   credits, `main.js` the screens, `score.js` which sound when, `sound.js` the way to the speakers.
 - `tools/`: `test_slots.js`, `odds.js`, `make_art.js` (draws the symbols), `make_sounds.js`, `shots.js` (pictures of the screens).
 - `kit/`: the app kit of [idrive7-apps](https://github.com/cauliflowermossgrape/idrive7-apps) (MIT, `LICENSE`; parts GPL-3.0-or-later,
-  see `apps/slots/NOTICE`), as in bmw-average-speed-bulgaria; its emulator also starts without the BMW SDK here, and its build takes `.bin` files along.
+  see `apps/slots/NOTICE`), as in bmw-average-speed-bulgaria; its emulator also starts without the BMW SDK here, its build takes `.bin` files along, and the
+  emulator plays an app's sound in the browser.
 - A version is published by hand: Actions > *Publish a version*. Never publish a built package: it contains BMW's SDK.

@@ -284,8 +284,66 @@ function liveSignals(hu) {
             (subs[iface] = subs[iface] || []).push({ h: handlers || {}, res });
             return res;
         },
-        proxy: no, call: no, set: no, on: no, onAvailable: () => Promise.resolve(), hasNative: () => false,
+        ...liveSound(hu, no), set: no, hasNative: () => false,
         loadConfig: () => { throw new Error('emulator: no SOME/IP configs'); },
+    };
+}
+
+/**
+ * The two services an app's sound goes through on the car (apps/slots/sound.js): the AudioManager, which connects a source
+ * to the speakers, and the MediaPlayer, which plays a WAV file on it. Here the emulator's page plays the file: hu emits
+ * 'audio' { n, file } or { stop: true }; hu.audioStarted(n, age) says the page began it age ms ago. As in cars: nothing
+ * plays without a connection, and a player that came to its end ignores files until it is connected again.
+ */
+function liveSound(hu, no) {
+    const AM = 'org.genivi.am.commandinterface.CommandControl', MP = 'de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer';
+    const source = { OapGenericMedia: 1046, OapGenericOverlay: 1048 }, links = new Map();
+    let ids = 100, n = 0, item = null;
+    const player = (src) => [...links.values()].find((l) => l.source === src);
+    const stop = () => { if (item) { item = null; hu.emit('audio', { stop: true }); } };
+    const timer = setInterval(() => {
+        if (!item) return;
+        const now = Date.now();
+        if (item.t === null) { if (now - item.asked < 700) return; item.t = item.asked + 100; }       // (no page, or none that says)
+        const elapsed = now - item.t;
+        if (elapsed >= item.total) { item.link.ended = true; item = null; return; }
+        if (elapsed > 0) (item.p.subs.currentItemTime || []).forEach((fn) => fn({ elapsed: Math.round(elapsed), total: Math.round(item.total) }));
+    }, 100);
+    if (timer.unref) timer.unref();
+    hu.audioStarted = (k, age) => { if (item && item.n === k) item.t = Date.now() - age; };
+    return {
+        proxy: async (iface, instance) => (iface === AM || (iface === MP && source[instance]) ? { iface, instance, subs: {} } : no()),
+        on: async (p, name, fn) => { (p.subs[name] = p.subs[name] || []).push(fn); },
+        onAvailable: async (p, fn) => { if (p) fn(true); },
+        call: async (p, method, a) => {
+            if (!p) return no();
+            if (p.iface === AM) {
+                if (method === 'getListMainConnections') return { amError: 'E_OK', listConnections: [...links.values()].map((l) => ({ mainConnectionID: l.id, sourceID: l.source, sinkID: l.sink, connectionState: 'CS_CONNECTED' })) };
+                if (method === 'connect') {
+                    if (player(a.sourceID)) return { mainConnectionID: 0, amError: 'E_ALREADY_EXISTS' };
+                    const l = { id: ++ids, source: a.sourceID, sink: a.sinkID, ended: false };
+                    links.set(l.id, l);
+                    return { mainConnectionID: l.id, amError: 'E_OK' };
+                }
+                if (method === 'disconnect') {
+                    const l = links.get(a.mainConnectionID);
+                    if (!l) return { amError: 'E_NON_EXISTENT' };
+                    links.delete(l.id);
+                    if (item && item.link === l) stop();
+                    return { amError: 'E_OK' };
+                }
+            }
+            if (p.iface === MP && method === 'playFile') {
+                const link = player(source[p.instance]);
+                if (!link || link.ended) return { EntError: 'OK' };
+                const h = Buffer.alloc(44), fd = fs.openSync(a.path, 'r');
+                fs.readSync(fd, h, 0, 44, 0); fs.closeSync(fd);
+                item = { n: ++n, p, link, asked: Date.now(), t: null, total: h.readUInt32LE(40) / h.readUInt32LE(28) * 1000 };
+                hu.emit('audio', { n, file: a.path });
+                return { EntError: 'OK' };
+            }
+            return no();
+        },
     };
 }
 
@@ -328,6 +386,7 @@ function runLive(stage, dataDir) {
     const { spec, settings, ui } = hu;
     const values = () => Object.assign({}, settings.values);
     settings.onChange(() => send({ t: 'settings', values: values() }));
+    hu.on('audio', (a) => send(Object.assign({ t: 'audio' }, a)));
     hu.on('screens', (stack) => { send({ t: 'screens', stack }); focus(null); });
     hu.on('hmiscreen', (n) => send({ t: 'note', s: n === 'SETTINGS' ? 'The HMI\'s own settings screen opens here on the car: the panel has the settings.' : 'The HMI screen ' + n + ' is not drawn here.' }));
     send({ t: 'spec', spec: { id: spec.id, title: spec.title, version: spec.version, settings: spec.settings || [], screens: spec.screens || [] }, values: values() });
@@ -397,6 +456,7 @@ function runLive(stage, dataDir) {
 
     process.on('message', (m) => {
         if (m.t === 'set') settings.set(m.k, m.v);
+        else if (m.t === 'audio') hu.audioStarted(m.n, m.age);
         else if (m.t === 'sig') {
             manual = m.mode === 'manual' ? m.v : null;
             const want = m.mode === 'manual' ? 'auto' : 'on';
