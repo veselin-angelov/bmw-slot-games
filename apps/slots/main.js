@@ -160,7 +160,7 @@ mgu.run({
         function meters(cv, y, h, big) {
             const t = steady(), w = 376;
             JACKPOTS.forEach((j, i) => {
-                const k = JACKPOTS.length - 1 - i, x = 24 + k * (w + 16), v = G.smooth('jp' + i, bank.jackpots[i], 6);
+                const k = JACKPOTS.length - 1 - i, x = 24 + k * (w + 16), v = G.smooth('jp' + i, round && round.jackpot && round.jackpot.i === i ? round.jackpot.win : bank.jackpots[i], 6);     // (won, but not shown yet)
                 const beat = 0.5 + 0.5 * Math.sin(t / 700 + i * 1.3);
                 cv.roundRect(x, y, w, h, 10, '#05070cd8');
                 cv.rampRect(x, y, w, h, 10, [withAlpha(j.color, 0.42), withAlpha(j.color, 0.08), withAlpha(j.color, 0.3)]);
@@ -199,7 +199,7 @@ mgu.run({
         const hash = (a, b, c) => { let h = (a * 73856093) ^ (b * 19349663) ^ (c * 83492791); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
         function frameReels(cv, g, A, hot) {
             cv.roundRect(A.x - 10, A.y - 8, A.W + 20, A.H + 16, 14, '#04060af0');
-            for (let c = 0; c < g.cols; c++) cv.gradientRect(A.x + c * A.w + 2, A.y, A.w - 4, A.H, [[0, '#0b0f18'], [0.5, '#28303f'], [1, '#0b0f18']]);
+            for (let c = 0; c < g.cols; c++) cv.fillRect(A.x + c * A.w + 2, A.y, A.w - 4, A.H, '#28303f').gradientRect(A.x + c * A.w + 2, A.y, A.w - 4, A.H, [[0, '#0b0f18'], [0.5, '#28303f'], [1, '#0b0f18']]);     // (the ground: no seam in the middle)
             cv.strokeRoundRect(A.x - 10, A.y - 8, A.W + 20, A.H + 16, 14, 4, hot ? GOLD : g.color);
         }
         /** turning reel c: a tape of symbols that ends on the grid */
@@ -437,7 +437,7 @@ mgu.run({
             const bx = rx + 14, bw = rw - 28, bh = 54, gap = 10, sh = h0 - 28 - 3 * (bh + gap);
             const out = !paying && bank.credits < BETS[0], label = auto ? 'Stop (' + auto + ')' : paying && !R.onlyWins(now) ? (R.phase === 'spin' && now < R.landed ? 'Stop' : 'Skip') : out ? 'Free credits' : 'Spin';
             const S = auto ? '#ff8a3c' : GO;
-            cv.card(bx, y0 + 14, bw, sh, 18, [[0, withAlpha(S, live ? 0.95 : 0.4)], [0.5, withAlpha(S, live ? 0.6 : 0.25)], [1, withAlpha(S, live ? 0.35 : 0.15)]]);
+            cv.card(bx, y0 + 14, bw, sh, 18, [[0, withAlpha(S, live ? 0.95 : 0.4)], [1, withAlpha(S, live ? 0.3 : 0.12)]]);
             cv.strokeRoundRect(bx, y0 + 14, bw, sh, 18, 3, withAlpha('#ffffff', live && !paying && !auto ? 0.6 + 0.4 * Math.sin(now / 350) : 0.35));
             cv.text(label.toUpperCase(), bx + bw / 2, y0 + 14 + sh / 2 + 18, Math.min(56, bw / (label.length * 0.62)), '#ffffff', mid);
             if (cv.own && live) cv.target(bx, y0 + 14, bw, sh, pressSpin, 'spin', 18);
