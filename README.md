@@ -69,6 +69,6 @@ The browser plays the sound too, once the page was clicked.
   credits, `main.js` the screens, `score.js` which sound when, `sound.js` the way to the speakers.
 - `tools/`: `test_slots.js`, `odds.js`, `make_art.js` (draws the symbols), `make_sounds.js`, `shots.js` (pictures of the screens).
 - `kit/`: the app kit of [idrive7-apps](https://github.com/cauliflowermossgrape/idrive7-apps) (MIT, `LICENSE`; parts GPL-3.0-or-later,
-  see `apps/slots/NOTICE`), as in bmw-average-speed-bulgaria; its emulator also starts without the BMW SDK here, its build takes `.bin` files along, and the
+  see `apps/slots/NOTICE`); its emulator also starts without the BMW SDK here, its build takes `.bin` files along, and the
   emulator plays an app's sound in the browser.
 - A version is published by hand: Actions > *Publish a version*. Never publish a built package: it contains BMW's SDK.
