@@ -63,6 +63,13 @@ Needs a head unit with the [MGU Store](https://github.com/robertnisipeanu/mgu-st
 Emulator on a PC, no BMW SDK needed: `node kit/tools/emu.js slots`, then open http://localhost:8077.
 The browser plays the sound too, once the page was clicked.
 
+## Disclaimer
+
+This is an unofficial hobby project, not affiliated with or endorsed by BMW. Installing it changes the software on your head
+unit and may affect your warranty. Use it at your own risk and only while parked. It is provided "as is", without warranty; to
+the extent the law allows, the authors are not liable for any damage or loss arising from its use. Play credits only, no real
+money. The licence is in [LICENSE](LICENSE), the parts under other licences in [NOTICE](apps/slots/NOTICE).
+
 ## In here
 
 - `apps/slots/`: the app. `games.js` the games and what they pay, `engine.js` a spin, `round.js` what is shown when, `bank.js` the
