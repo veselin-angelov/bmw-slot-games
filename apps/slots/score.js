@@ -1,7 +1,7 @@
 'use strict';
 /**
- * score.js - which sound belongs to what round.js shows, and when: [{ name, at, end, gain, pan }], times as round.js's.
- * (end: faded out by then; pan: -1 left .. 1 right)
+ * score.js - which sound belongs to what round.js shows, and when: [{ name, at, end, gain, pan, drop }], times as round.js's.
+ * (end: faded out by then; pan: -1 left .. 1 right; drop: gone when the next ones are played)
  */
 const TIER = (x) => (x >= 8 ? 'win3' : x >= 2 ? 'win2' : 'win1');
 
@@ -12,11 +12,11 @@ function score(R) {
         const n = R.stops.length, key = g.scatter || g.coin;
         let seen = 0;
         add('start', R.t0, { gain: 0.8 });
-        add('reels_' + g.id, R.t0 + 40, { end: R.landed });
+        add('reels_' + g.id, R.t0 + 40, { end: R.landed, drop: true });
         R.stops.forEach((at, c) => {
             const pan = (c / (n - 1) - 0.5) * 0.9, here = s.grid[c].filter((x) => x === key).length;
             add('stop', at, { pan });
-            if (R.tease[c] && R.stops[c - 1] < at - 300) add('tease', R.stops[c - 1], { end: at, gain: 0.9 });
+            if (R.tease[c] && R.stops[c - 1] < at - 300) add('tease', R.stops[c - 1], { end: at, gain: 0.9, drop: true });
             if (here) { seen += here; add(g.coin ? 'coin' : 'scatter' + Math.min(3, seen), at + 30, { pan, gain: 0.85 }); }
         });
         if (s.spread.length || s.fill) add('grow', R.changeAt);

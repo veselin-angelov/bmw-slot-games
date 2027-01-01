@@ -290,16 +290,24 @@ function liveSignals(hu) {
 }
 
 /**
- * The two services an app's sound goes through on the car (apps/slots/sound.js): the AudioManager, which connects a source
+ * The two services an app's sound goes through on the car (kit/runtime/sound.js): the AudioManager, which connects a source
  * to the speakers, and the MediaPlayer, which plays a WAV file on it. Here the emulator's page plays the file: hu emits
  * 'audio' { n, file } or { stop: true }; hu.audioStarted(n, age) says the page began it age ms ago. As in cars: nothing
- * plays without a connection, and a player that came to its end ignores files until it is connected again.
+ * plays without a connection (the overlay takes the file just before it, and refuses one it is given first after a
+ * connection), and a player that came to its end ignores files until it is connected again.
  */
 function liveSound(hu, no) {
     const AM = 'org.genivi.am.commandinterface.CommandControl', MP = 'de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer';
     const source = { OapGenericMedia: 1046, OapGenericOverlay: 1048 }, links = new Map();
-    let ids = 100, n = 0, item = null;
+    let ids = 100, n = 0, item = null, early = null;
     const player = (src) => [...links.values()].find((l) => l.source === src);
+    const start = (p, link, file) => {
+        const h = Buffer.alloc(44), fd = fs.openSync(file, 'r');
+        fs.readSync(fd, h, 0, 44, 0); fs.closeSync(fd);
+        link.fed = true;
+        item = { n: ++n, p, link, asked: Date.now(), t: null, total: h.readUInt32LE(40) / h.readUInt32LE(28) * 1000 };
+        hu.emit('audio', { n, file });
+    };
     const stop = () => { if (item) { item = null; hu.emit('audio', { stop: true }); } };
     const timer = setInterval(() => {
         if (!item) return;
@@ -323,6 +331,8 @@ function liveSound(hu, no) {
                     if (player(a.sourceID)) return { mainConnectionID: 0, amError: 'E_ALREADY_EXISTS' };
                     const l = { id: ++ids, source: a.sourceID, sink: a.sinkID, ended: false };
                     links.set(l.id, l);
+                    if (early && source[early.p.instance] === l.source && Date.now() - early.at < 1000) start(early.p, l, early.file);
+                    early = null;
                     return { mainConnectionID: l.id, amError: 'E_OK' };
                 }
                 if (method === 'disconnect') {
@@ -335,13 +345,17 @@ function liveSound(hu, no) {
             }
             if (p.iface === MP && method === 'playFile') {
                 const link = player(source[p.instance]);
-                if (!link || link.ended) return { EntError: 'OK' };
-                const h = Buffer.alloc(44), fd = fs.openSync(a.path, 'r');
-                fs.readSync(fd, h, 0, 44, 0); fs.closeSync(fd);
-                item = { n: ++n, p, link, asked: Date.now(), t: null, total: h.readUInt32LE(40) / h.readUInt32LE(28) * 1000 };
-                hu.emit('audio', { n, file: a.path });
+                if (!link) { early = { p, file: a.path, at: Date.now() }; return { EntError: 'OK' }; }
+                if (link.ended) return { EntError: 'OK' };
+                if (p.instance === 'OapGenericOverlay' && !link.fed) {
+                    link.ended = true;
+                    setTimeout(() => (p.subs.playbackErrorEvent || []).forEach((fn) => fn({ event: 'ITEM_UNPLAYABLE' })), 50);
+                    return { EntError: 'OK' };
+                }
+                start(p, link, a.path);
                 return { EntError: 'OK' };
             }
+            if (p.iface === MP && method === 'sendButtonEvent') { if (a.button === 'STOP') { early = null; if (item && item.p === p) stop(); } return { EntError: 'OK' }; }
             return no();
         },
     };
@@ -485,4 +499,4 @@ function runLive(stage, dataDir) {
 
 if (require.main === module) runLive(path.resolve(process.argv[2]), path.resolve(process.argv[3]));
 
-module.exports = { headUnit };
+module.exports = { headUnit, liveSound };

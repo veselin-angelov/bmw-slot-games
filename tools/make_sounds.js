@@ -91,7 +91,7 @@ Object.keys(S).forEach((k) => {
     let peak = 0; b.forEach((v) => { peak = Math.max(peak, Math.abs(v)); });
     b.forEach((v, i) => out.writeInt16LE(Math.round(v / peak * want * Math.min(1, (b.length - i) / 480) * 32767), i * 2));
     index[k] = [at, b.length]; at += b.length; parts.push(out);
-    if (process.argv[2]) { fs.mkdirSync(process.argv[2], { recursive: true }); fs.writeFileSync(path.join(process.argv[2], k + '.wav'), Buffer.concat([require('../apps/slots/sound').header(out.length, 1), out])); }
+    if (process.argv[2]) { fs.mkdirSync(process.argv[2], { recursive: true }); fs.writeFileSync(path.join(process.argv[2], k + '.wav'), Buffer.concat([require('../kit/runtime/sound').header(out.length, 1), out])); }
 });
 const head = Buffer.from(JSON.stringify(index)), size = Buffer.alloc(4); size.writeUInt32LE(head.length, 0);
 const file = zlib.gzipSync(Buffer.concat([size, head].concat(parts)), { level: 9 });

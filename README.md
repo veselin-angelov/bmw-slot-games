@@ -33,7 +33,8 @@ Each game has its own reel tune; the reels, scatters, coins, wins, free spins an
 - **Sound level**: Quiet, Normal, Loud, on top of the car's own volume.
 
 Apps have no sound card on iDrive 7. The app mixes what is to be heard into a WAV file in `/tmp` and has BMW's own media player
-play it on its channels for apps (`OapGenericOverlay`, `OapGenericMedia`), connected to the front speakers by the AudioManager. 15 s
+play it on its channels for apps (`OapGenericOverlay`, `OapGenericMedia`), connected to the front speakers by the AudioManager:
+`kit/runtime/sound.js`, which any app of the kit can use. 15 s
 after the last sound (60 s for *Instead of the music*), on leaving the app or driving off, the speakers are released.
 The sounds are calculated by `tools/make_sounds.js`, no recordings. How the channels behave in cars was found out by
 [RideTube](https://github.com/JustAnotherPU/ridetube), [Vizualyse/idrive-apps](https://github.com/Vizualyse/idrive-apps),
@@ -66,7 +67,7 @@ The browser plays the sound too, once the page was clicked.
 ## In here
 
 - `apps/slots/`: the app. `games.js` the games and what they pay, `engine.js` a spin, `round.js` what is shown when, `bank.js` the
-  credits, `main.js` the screens, `score.js` which sound when, `sound.js` the way to the speakers.
+  credits, `main.js` the screens, `score.js` which sound when, `sounds.js` the sounds.
 - `tools/`: `test_slots.js`, `odds.js`, `make_art.js` (draws the symbols), `make_sounds.js`, `shots.js` (pictures of the screens).
 - `kit/`: the app kit of [idrive7-apps](https://github.com/cauliflowermossgrape/idrive7-apps) (MIT, `LICENSE`; parts GPL-3.0-or-later,
   see `apps/slots/NOTICE`); its emulator also starts without the BMW SDK here, its build takes `.bin` files along, and the

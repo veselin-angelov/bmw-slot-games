@@ -20,7 +20,7 @@
       "_instances": ["OapGenericOverlay", "OapGenericMedia"],
       "_optional": "No sound",
       "currentItemTime": "rs",
-      "_methods": ["playFile"],
+      "_methods": ["playFile", "sendButtonEvent"],
       "_broadcasts": ["playbackErrorEvent"]
     }
   },

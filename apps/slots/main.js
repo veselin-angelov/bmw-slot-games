@@ -7,7 +7,7 @@
  *   Wins       the best wins and the jackpots won
  *
  * The rules: games.js. What a spin does: engine.js, all decided and paid as it starts. What is on the screen when: round.js.
- * The credits: bank.js. What is heard: score.js and sound.js. It reads one signal, the speed (kit/parked.js), changes nothing in the car
+ * The credits: bank.js. What is heard: score.js and kit/sound.js. It reads one signal, the speed (kit/parked.js), changes nothing in the car
  * but which sound the speakers play while the games are on, and sends nothing anywhere.
  */
 const path = require('path');
@@ -19,13 +19,15 @@ const { GAMES, JACKPOTS, BETS } = require('./games');
 const { Bank, REFILL } = require('./bank');
 const { Round } = require('./round');
 const { score, mark } = require('./score');
-const { Sound } = require('./sound');
+const { Sound } = require('./kit/sound');
+const sounds = require('./sounds');
 const { pic } = require('./art');
 
 const W = 1600, H = 520, GOLD = '#ffd75a', GO = '#2fd27a', RED = '#e8202c';
 const TABS = ['Lobby'].concat(GAMES.map((g) => g.tab), ['Wins']);
 const WINS = TABS.length - 1;
 const AUTO = [10, 25, 50, 100];
+const LEVEL = { quiet: 0.45, normal: 0.75, loud: 1 };      // of the sounds, on top of the car's volume
 const GAMBLES = 5;                       // red or black, at most this often in a row
 const LINE_COLORS = ['#ffd75a', '#ff5a5f', '#4fd1ff', '#7dff8a', '#d58cff', '#ffa14a', '#5effe0', '#ff8ad1', '#c8ff5a', '#8aa8ff'];
 
@@ -44,7 +46,8 @@ mgu.run({
         const bank = new Bank(path.join(ctx.dataDir, 'slots.json'), JACKPOTS, BETS, log);
         const parked = require('./kit/parked').watch(ctx, log);
 
-        const sound = new Sound({ signals: ctx.signals, settings, log, dataDir: ctx.dataDir, onTrouble: () => say('No sound from the car: try the other one in Settings, Sound', '#ff8a7a') });
+        const sound = new Sound({ signals: ctx.signals, log, dataDir: ctx.dataDir, id: 'slots', sounds, way: () => settings.get('sound'),
+            level: () => LEVEL[settings.get('soundLevel')] || LEVEL.normal, onTrouble: () => say('No sound from the car: try the other one in Settings, Sound', '#ff8a7a') });
         let shown = true, heard = null;
 
         let page = 0, round = null, auto = 0, over = null, note = null, wasMoving = false;
