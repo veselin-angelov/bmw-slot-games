@@ -5,7 +5,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { app, forcer } = require('./harness');
+const { app, forcer, realClock } = require('./harness');
 const A = path.join(__dirname, '..', 'apps', 'slots');
 const E = require(path.join(A, 'engine')), { GAMES, JACKPOTS, BETS } = require(path.join(A, 'games')), { Bank, REFILL } = require(path.join(A, 'bank'));
 let n = 0;
@@ -152,6 +152,7 @@ const tmp = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bank-')), 'sl
         const b = await app({ own: false, force }); await b.clicks.BTN_SPIN(); await b.clicks.BTN_BET(); await b.clicks.BTN_SPIN(); await b.run(5000); b.hide(); assert(b.saved().bet === 400 && b.saved().stats.spins === 1);
         b.errors.forEach((e) => assert.fail(e));
     });
+    realClock();
     await require('./test_sound')(ok);
     console.log(n + ' tests passed'); process.exit(0);
 })().catch((e) => { console.error('FAILED', e); process.exit(1); });

@@ -79,4 +79,6 @@ function forcer(engine) {
     engine.jackpot = (l, b, r) => { const j = f.jackpot; f.jackpot = null; return j === null ? (f.never ? -1 : jackpot(l, b, r)) : j; };
     return f;
 }
-module.exports = { app, forcer };
+/** the real clock again (sound.js against a pretend car runs by it) */
+const realClock = () => { process.hrtime = real; };
+module.exports = { app, forcer, realClock };
