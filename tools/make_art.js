@@ -120,7 +120,8 @@ sym('heart', '<path d="M80 142 C34 108 14 82 18 52 C22 18 66 14 80 46 C94 14 138
 }
 /* ---------- names ---------- */
 [['sevens', 'HOT SEVENS', [[0, '#fff3a0'], [0.45, '#ffb01f'], [1, '#ff2a12']], '#5e0a00'], ['autobahn', 'AUTOBAHN NIGHTS', [[0, '#ffffff'], [0.45, '#81c4ff'], [1, '#1669d8']], '#04163a'],
-    ['pyramid', 'GOLDEN PYRAMID', GOLD, '#4a2600'], ['diamonds', 'DIAMOND RUSH', [[0, '#ffffff'], [0.45, '#8ff3f0'], [1, '#12a0b8']], '#03323c']].forEach((n) => {
+    ['pyramid', 'GOLDEN PYRAMID', GOLD, '#4a2600'], ['diamonds', 'DIAMOND RUSH', [[0, '#ffffff'], [0.45, '#8ff3f0'], [1, '#12a0b8']], '#03323c'],
+    ['idols', 'NEON IDOLS', [[0, '#ffffff'], [0.45, '#ff9ad8'], [1, '#c02fe0']], '#33064e']].forEach((n) => {
     const g = lin(n[2]);
     art['logo_' + n[0]] = [640, 96, `<defs>${SHADOW}${g[0]}</defs><g filter="url(#sh)">${words(n[1], 320, 68, n[1].length > 14 ? 58 : 64, g[1], n[3], 10, 'letter-spacing="1" font-style="italic"')}</g>`, '0 0 640 96'];
 });
@@ -151,6 +152,9 @@ const bg = (name, body) => { art['bg_' + name] = [1000, 350, body, '0 0 1600 560
     for (let i = 0; i < 34; i++) { const x = rnd() * 1600, y = rnd() * 560, k = 20 + rnd() * 90, a = 0.05 + rnd() * 0.13; cr += `<g transform="translate(${x} ${y}) rotate(${rnd() * 60 - 30}) scale(${k / 100})" opacity="${a}"><path d="M-40 -50 H40 L74 -12 L0 72 L-74 -12 Z" fill="#9ffcff"/><path d="M-40 -50 L-24 -12 L0 72 L24 -12 L40 -50 M-74 -12 H74" stroke="#fff" stroke-width="4" fill="none"/></g>`; }
     bg('diamonds', `<defs>${v[0]}</defs><rect width="1600" height="560" fill="${v[1]}"/>${cr}`);
 }
+
+/* ---------- the band ---------- */
+require('./art_idols')({ lin, rad, sym, bg, ball, words, ribbon, rnd, CHROME, GOLD });
 
 (async () => {
     const b = await pw.chromium.launch(), pg = await b.newPage();

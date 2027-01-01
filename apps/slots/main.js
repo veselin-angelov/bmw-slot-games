@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Jackpot Slots - four slot games on play credits, while the car is parked.
+ * Jackpot Slots - slot games on play credits, while the car is parked.
  *
  *   Lobby      the four jackpots, the games, the daily bonus
  *   a game     its reels, bet, automatic spins, what it pays, red or black after a win
@@ -294,7 +294,7 @@ mgu.run({
                 if (s.fill) for (let r = 0; r < 3; r++) symbol(cv, A, s.fill.sym, c, r * A.h, pop(f));
             });
             if (winning) s.wins.forEach((w) => drawWin(cv, g, A, grid, w, t));
-            if (s.free) return 'Free spin ' + s.free.k + ' of ' + s.free.n + (s.mult > 1 ? '    Wins x' + s.mult : '');
+            if (s.free) return 'Free spin ' + s.free.k + ' of ' + s.free.n + (s.mult > 1 || g.free.climb ? '    Wins x' + s.mult : '');
             return null;
         }
 
@@ -315,7 +315,7 @@ mgu.run({
                     const z = 150 * pop(f);
                     title(cv, 'This one fills its reels', mid + 4, 32, '#ffffff');
                     image(cv, s.special, 800 - z / 2, mid + 95 - z / 2, z, z);
-                } else title(cv, 'Every win x' + s.mult, mid + 30, 46, '#ffffff');
+                } else title(cv, s.climb ? 'Each win raises the multiplier, up to x' + s.climb : 'Every win x' + s.mult, mid + 30, 46, '#ffffff');
             } else if (R.phase === 'more') { shade(cv, 0.6); title(cv, '+' + s.n + ' FREE SPINS', mid + 20, 90 * pop(f)); } else if (R.phase === 'freeEnd') {
                 shade(cv, 0.72); rays(cv, mid, t);
                 title(cv, 'Free spins won', mid - 50, 42, '#ffffff');
@@ -464,12 +464,12 @@ mgu.run({
         function drawLobby(cv, t) {
             backdrop(cv, t, 'diamonds');
             meters(cv, 48, 112, true);
-            const y = 172, h = bottom - 86 - y, w = 376, faces = { sevens: ['seven', 'wild'], autobahn: ['car', 'awild'], pyramid: ['pharaoh', 'book'], diamonds: ['diamond', 'coin'] }, now = steady();
+            const y = 172, h = bottom - 86 - y, gap = 16, w = Math.floor((1552 - gap * (GAMES.length - 1)) / GAMES.length), faces = { sevens: ['seven', 'wild'], autobahn: ['car', 'awild'], pyramid: ['pharaoh', 'book'], diamonds: ['diamond', 'coin'], idols: ['aya', 'rin'] }, now = steady();
             GAMES.forEach((g, i) => {
-                const x = 24 + i * (w + 16), f = faces[g.id], z = Math.min(150, h - 96), k = 1 + 0.03 * Math.sin(now / 600 + i * 1.7);
+                const x = 24 + i * (w + gap), f = faces[g.id], z = Math.min(150, h - 96), k = 1 + 0.03 * Math.sin(now / 600 + i * 1.7);
                 cv.roundRect(x, y, w, h, 14, '#0a0e16');
-                if (gpu) { image(cv, 'bg_' + g.id, x, y, w, h, 14); image(cv, f[1], x + w - z * 0.86 - 26, y + 34, z * 0.8, z * 0.8); image(cv, f[0], x + 34, y + 10 - z * (k - 1) / 2, z * k, z * k); image(cv, 'logo_' + g.id, x + 4, y + h - 84, w - 8, (w - 8) * 0.15); } else { image(cv, f[0], x + (w - z) / 2, y + 10, z, z); cv.text(g.name, x + w / 2, y + h - 46, 32, g.color, { font: 'bold', align: 'center' }); }
-                const what = g.hold ? 'Coins and respins' : g.free ? (g.free.special ? 'Free spins, filling reels' : 'Free spins, wins x3') : 'Classic fruits, wild reels';
+                if (gpu) { image(cv, 'bg_' + g.id, x, y, w, h, 14); image(cv, f[1], x + w - z * 0.8 - 14, y + 34, z * 0.8, z * 0.8); image(cv, f[0], x + 12, y + 10 - z * (k - 1) / 2, z * k, z * k); image(cv, 'logo_' + g.id, x + 4, y + h - 80, w - 8, (w - 8) * 0.15); } else { image(cv, f[0], x + (w - z) / 2, y + 10, z, z); cv.text(g.name, x + w / 2, y + h - 46, 32, g.color, { font: 'bold', align: 'center' }); }
+                const what = g.hold ? 'Coins and respins' : g.free ? (g.free.special ? 'Free spins, filling reels' : g.free.climb ? 'Encore: wins up to x' + g.free.climb : 'Free spins, wins x' + g.free.mult) : 'Classic fruits, wild reels';
                 cv.text(what, x + w / 2, y + h - 12, 22, '#ffffff', { align: 'center', font: 'bold' });
                 cv.strokeRoundRect(x, y, w, h, 14, 3, g.color);
                 if (cv.own) cv.target(x, y, w, h, () => goTo(i + 1), 'game' + g.id, 14);

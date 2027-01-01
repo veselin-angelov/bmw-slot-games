@@ -56,9 +56,9 @@ const tmp = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bank-')), 'sl
             const rnd = E.seeded(99 + i);
             for (let k = 0; k < 60000; k++) {
                 const r = E.play(g, 200, rnd);
-                let sum = 0, free = 0;
+                let sum = 0, free = 0, mult = (g.free && g.free.mult) || 1;
                 r.steps.forEach((s) => {
-                    if (s.type === 'spin') { sum += s.win; if (s.free) { free++; assert.strictEqual(s.mult, g.free.mult || 1); } assert(s.wins.every((w) => w.pay > 0 && Number.isInteger(w.pay))); }
+                    if (s.type === 'spin') { sum += s.win; if (s.free) { free++; assert.strictEqual(s.mult, mult); if (g.free.climb && s.win) mult = Math.min(g.free.climb, mult + 1); } assert(s.wins.every((w) => w.pay > 0 && Number.isInteger(w.pay))); }
                     if (s.type === 'hold') { sum += s.win; const c = s.start.length + s.rounds.reduce((a, x) => a + x.fresh.length, 0); assert(c <= 9 && s.full === (c === 9)); if (!s.full) assert.strictEqual(s.rounds[s.rounds.length - 1].left, 0); }
                 });
                 assert.strictEqual(sum, r.win); if (free) assert(free >= 10 && free <= g.free.max);
@@ -104,7 +104,7 @@ const tmp = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bank-')), 'sl
         if (a.keys().indexOf('close') >= 0) await a.press('close');
     });
     await ok('app: every feature of every game plays to its end, and again when left in the middle', async () => {
-        const todo = [[1, (r) => r.steps[0].spread.length > 1 && r.win], [2, has('more')], [3, (r) => r.steps.some((s) => s.fill)], [4, (r) => r.steps.some((s) => s.full)], [4, has('hold')], [1, (r) => r.win > 20000]];
+        const todo = [[1, (r) => r.steps[0].spread.length > 1 && r.win], [2, has('more')], [3, (r) => r.steps.some((s) => s.fill)], [4, (r) => r.steps.some((s) => s.full)], [4, has('hold')], [5, has('more')], [5, (r) => r.steps.some((s) => s.free && s.mult > 4)], [1, (r) => r.win > 20000]];
         for (const x of todo) for (const leave of [false, true]) {
             await a.tab(x[0]); await a.frame();
             const before = cash(); f.want = x[1]; let res = null;

@@ -25,7 +25,9 @@ fs.mkdirSync(out, { recursive: true });
     f.jackpot = 2; await go(4, (r) => r.steps.length === 1 && r.win === 0); await a.run(3000); shot('20-cards');
     for (let i = 0; i < 12; i++) { if (await a.press('card' + i)) { await a.run(300); if (i === 3) { shot('21-cards'); } } }
     await a.run(3000); shot('22-jackpot'); await a.run(6000);
-    await a.tab(5); shot('23-wins'); a.speed(30); await a.frame(); shot('24-moving');
+    await go(5, (r) => has('free')(r) && r.steps.some((x) => x.free && x.mult > 4 && x.win)); await a.run(3600); shot('26-tickets'); await a.run(1400); shot('27-encore');
+    await a.run(26000); shot('28-encore'); for (let i = 0; i < 80; i++) { await a.press('spin'); await a.run(100); } await a.run(9000); await a.press('pays'); shot('29-pays'); await a.press('close');
+    await a.tab(6); shot('23-wins'); a.speed(30); await a.frame(); shot('24-moving');
     if (a.errors.length) console.log(a.errors);
     const b = await app({ own: false }); await b.clicks.BTN_SPIN(); await b.clicks.BTN_SPIN(); await b.run(3000); b.png(path.join(out, '25-software.png'));
     process.exit(0);

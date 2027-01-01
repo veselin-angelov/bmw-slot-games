@@ -30,7 +30,7 @@ const pick = (n, rnd) => Math.floor(rnd() * n);
 
 /** A reel's strip from its counts: shuffled the same way every time, no symbol beside itself where it can be helped. */
 function strip(counts, seed) {
-    const rnd = seeded(seed), out = [], spaced = ['star', 'light', 'book', 'wild', 'awild', 'coin'];
+    const rnd = seeded(seed), out = [], spaced = ['star', 'light', 'book', 'wild', 'awild', 'coin', 'iwild', 'ticket'];
     Object.keys(counts).forEach((s) => { for (let i = 0; i < counts[s]; i++) out.push(s); });
     const n = out.length;
     for (let i = n - 1; i > 0; i--) { const j = pick(i + 1, rnd), x = out[i]; out[i] = out[j]; out[j] = x; }
@@ -155,7 +155,7 @@ function hold(g, bet, cells, coins, rnd) {
 
 /**
  * A whole round at `bet`: { steps, win }. Steps in order: 'spin' (free: { k, n } in free spins), 'free' (they start:
- * n, mult, special), 'more' (n added), 'hold'.
+ * n, mult, climb, special), 'more' (n added), 'hold'.
  */
 function play(g, bet, rnd) {
     const first = spin(g, bet, rnd), steps = [first];
@@ -169,11 +169,12 @@ function play(g, bet, rnd) {
     if (g.free && first.scatters.length >= 3) {
         const f = g.free, names = Object.keys(g.pays);
         const special = f.special ? names[pick(names.length, rnd)] : null;
-        steps.push({ type: 'free', n: f.spins, mult: f.mult || 1, special });
-        let n = f.spins, sum = 0;
+        steps.push({ type: 'free', n: f.spins, mult: f.mult || 1, climb: f.climb || 0, special });
+        let n = f.spins, sum = 0, mult = f.mult || 1;
         for (let k = 1; k <= n; k++) {
-            const s = spin(g, bet, rnd, { mult: f.mult, special });
+            const s = spin(g, bet, rnd, { mult, special });
             sum += s.win;
+            if (f.climb && s.win && mult < f.climb) mult++;            // an encore: louder with each win
             s.free = { k, n, sum };
             steps.push(s);
             if (s.scatters.length >= 3 && n < f.max) { const add = Math.min(f.spins, f.max - n); n += add; steps.push({ type: 'more', n: add, total: n }); }

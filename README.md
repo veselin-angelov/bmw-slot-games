@@ -1,6 +1,6 @@
 # Jackpot Slots for iDrive 7
 
-Four slot games on the iDrive 7 screen, with free spins, respins and four growing jackpots. For the touchscreen and the
+Five slot games on the iDrive 7 screen, with free spins, respins and four growing jackpots. For the touchscreen and the
 iDrive controller. **Play credits only**: nothing to buy, nothing paid out. The games run **only while the car is parked**.
 
 | Game | Reels | What is special |
@@ -9,6 +9,7 @@ iDrive controller. **Play credits only**: nothing to buy, nothing paid out. The 
 | **Autobahn Nights** | 5 reels, 20 lines | Three lights: 10 free spins, every win x3, more lights add 10 |
 | **Golden Pyramid** | 5 reels, 10 lines | Three books: 10 free spins in which one symbol fills its reels and pays anywhere |
 | **Diamond Rush** | 3 reels, 5 lines | Three coins lock and start respins; each new one gives 3 more; all nine: doubled |
+| **Neon Idols** | 5 reels, 20 lines | An anime band on a city roof. Three tickets: an encore of 10 free spins, each win raises the multiplier, up to x10 |
 
 - **Jackpots**: Mini, Minor, Major and Grand, the same in every game. Each bet makes them grow; any spin can win one, the
   higher the bet the likelier. Then you turn cards until three are alike.
@@ -74,7 +75,7 @@ money. The licence is in [LICENSE](LICENSE), the parts under other licences in [
 
 - `apps/slots/`: the app. `games.js` the games and what they pay, `engine.js` a spin, `round.js` what is shown when, `bank.js` the
   credits, `main.js` the screens, `score.js` which sound when, `sound.js` the way to the speakers.
-- `tools/`: `test_slots.js`, `odds.js`, `make_art.js` (draws the symbols), `make_sounds.js`, `shots.js` (pictures of the screens).
+- `tools/`: `test_slots.js`, `odds.js`, `make_art.js` and `art_idols.js` (draw the symbols), `make_sounds.js`, `shots.js` (pictures of the screens).
 - `kit/`: the app kit of [idrive7-apps](https://github.com/cauliflowermossgrape/idrive7-apps) (MIT, `LICENSE`; parts GPL-3.0-or-later,
   see `apps/slots/NOTICE`); its emulator also starts without the BMW SDK here, its build takes `.bin` files along, and the
   emulator plays an app's sound in the browser.

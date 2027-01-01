@@ -1,6 +1,6 @@
 'use strict';
 /**
- * games.js - the four slot games: their reels, what each symbol pays and their feature. Rules only, no drawing.
+ * games.js - the slot games: their reels, what each symbol pays and their feature. Rules only, no drawing.
  *
  * pays: a line's pay for 2, 3, 4 and 5 of a kind from the left (3-reel games: 3), times the bet per line. A line win pays its
  * best symbol only. scatterPays: times the whole bet, anywhere on the screen.
@@ -81,6 +81,24 @@ const GAMES = [
             { diamond: 1, seven: 2, bell: 3, clover: 4, shoe: 4, bar: 5, cherry: 5, coin: 3 },
             { diamond: 1, seven: 2, bell: 3, clover: 4, shoe: 4, bar: 5, cherry: 5, coin: 3 },
             { diamond: 1, seven: 2, bell: 3, clover: 4, shoe: 4, bar: 5, cherry: 5, coin: 3 },
+        ],
+    },
+    {
+        id: 'idols', name: 'Neon Idols', tab: 'Idols', cols: 5, lines: LINES20, color: '#ff5fae',
+        about: 'Three or more tickets start an encore of 10 free spins: each one that wins raises the multiplier, up to x10.',
+        wild: 'iwild', scatter: 'ticket',
+        free: { spins: 10, climb: 10, max: 50 },        // the first at x1, one more after each that wins
+        pays: {
+            aya: [5, 50, 200, 1000], rin: [0, 35, 100, 500], mei: [0, 25, 75, 300], saki: [0, 18, 60, 200],
+            mic: [0, 8, 30, 125], guitar: [0, 8, 30, 125], record: [0, 5, 20, 80], drum: [0, 5, 20, 80],
+        },
+        scatterPays: { 3: 2, 4: 10, 5: 100 },
+        reels: [
+            { aya: 2, rin: 3, mei: 3, saki: 4, mic: 5, guitar: 5, record: 6, drum: 6, ticket: 1 },
+            { aya: 2, rin: 3, mei: 3, saki: 4, mic: 5, guitar: 5, record: 5, drum: 5, ticket: 2, iwild: 1 },
+            { aya: 2, rin: 3, mei: 3, saki: 4, mic: 5, guitar: 5, record: 5, drum: 5, ticket: 2, iwild: 1 },
+            { aya: 2, rin: 3, mei: 3, saki: 4, mic: 5, guitar: 5, record: 5, drum: 5, ticket: 2, iwild: 1 },
+            { aya: 2, rin: 3, mei: 3, saki: 4, mic: 5, guitar: 5, record: 6, drum: 6, ticket: 1 },
         ],
     },
 ];
