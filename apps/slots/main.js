@@ -43,6 +43,8 @@ mgu.run({
         const rnd = engine.secure;
         const bank = new Bank(path.join(ctx.dataDir, 'slots.json'), JACKPOTS, BETS, log);
         const parked = require('./kit/parked').watch(ctx, log);
+        // the games stop while the car drives, unless the "Play only while parked" setting is turned off
+        const carMoving = () => settings.get('parkedOnly') !== false && parked.moving();
 
         const sound = new Sound({ signals: ctx.signals, settings, log, dataDir: ctx.dataDir, onTrouble: () => say('No sound from the car: try the other one in Settings, Sound', '#ff8a7a') });
         let shown = true, heard = null;
@@ -83,7 +85,7 @@ mgu.run({
         }
         function spinNow() {
             const g = game(), t = steady(), at = page - 1, T = tables[at];
-            if (!g || round || parked.moving()) return;
+            if (!g || round || carMoving()) return;
             over = null;
             if (!bank.take(bank.bet)) {
                 auto = 0;
@@ -516,7 +518,7 @@ mgu.run({
         }
 
         async function render() {
-            const t = ctx.theme(), cv = ctx.canvas(W, H).clear(t.bg), now = steady(), moving = parked.moving();
+            const t = ctx.theme(), cv = ctx.canvas(W, H).clear(t.bg), now = steady(), moving = carMoving();
             gpu = !!(display && display.active && display.active('MAIN'));
             bottom = H + (cv.extra || 0);
             sound.allow(shown && !moving);
@@ -538,7 +540,7 @@ mgu.run({
                 round.update(t);
                 if (was !== 'jackpot' && round.phase === 'jackpot') focus('card0');
                 if (round.done) settle(t);
-            } else if (auto && game() && !over && !parked.moving()) {
+            } else if (auto && game() && !over && !carMoving()) {
                 const T = tables[page - 1];
                 if (t - T.at > (T.win ? 700 : 250)) { spinNow(); if (auto) auto--; }
             }
@@ -560,7 +562,7 @@ mgu.run({
         // a tap beside the buttons: on the reels it spins or stops them, over a win it goes on
         ctx.onTap((x, y) => {
             const g = game();
-            if (!g || over || parked.moving()) return null;
+            if (!g || over || carMoving()) return null;
             const A = area(g);
             if (round) { if (round.phase !== 'jackpot' || round.flipped.length >= round.jackpot.cards.length) round.press(steady()); return render(); }
             return !auto && x >= A.x && x < A.x + A.W && y >= A.y && y < A.y + A.H ? pressSpin() : null;
